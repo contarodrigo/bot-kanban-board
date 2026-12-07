@@ -4,18 +4,36 @@
 
 Fork of [Bot Kanban Board](https://github.com/guilatrova/bot-kanban-board) (MIT) for the Orca bot software factory (BIG BOSS, Discovery, DevFront, DevBack, QA). It installs as its own plugin (`fabrica-kanban`, board files `.fabricakanban`), so it does not collide with the original.
 
+## Configuração local
+
+O PAT do Azure DevOps vem **só do Keychain do macOS**: item genérico com serviço `azure-devops-pat` e conta `$USER`. Não há campo de PAT no plugin; o valor fica só na memória do worker e nunca vai para settings, storage, logs, painel ou arquivo.
+
+1. Crie um PAT no Azure DevOps com os escopos **Code: Read** e **Build: Read**.
+2. Guarde no Keychain (o comando pede o valor sem exibi-lo):
+
+   ```sh
+   security add-generic-password -a "$USER" -s azure-devops-pat -l "Azure DevOps PAT" -w
+   ```
+
+   Para trocar um PAT existente, acrescente `-U`.
+
+3. Confira sem exibir o valor:
+
+   ```sh
+   security find-generic-password -s azure-devops-pat >/dev/null && echo ok
+   ```
+
+4. A organização fica em Orca **Settings › Plugins › Fábrica Kanban › Azure DevOps organization** (padrão `arezzosa`; várias separadas por vírgula). O PAT só é enviado a `dev.azure.com` dessas organizações.
+5. Na primeira leitura, o macOS pode pedir permissão para o Orca acessar o item do Keychain; escolha **Permitir** (ou **Sempre permitir**).
+
+O painel **Fábrica** (barra lateral direita) mostra **PAT: Keychain** ou **PAT: ausente** e, quando ausente, o comando de configuração; **Verificar de novo** relê o Keychain. Em Linux, ou sem o item, os PRs do Azure DevOps ficam desligados e o GitHub segue normal.
+
 ## What the fork adds
 
 - **Azure DevOps pull requests** next to GitHub ones. The board reads every `dev.azure.com/<org>/<project>/_git/<repo>/pullrequest/<id>` URL linked to or written in an Item, plus active PRs on the branch of each bot workspace whose remote is on Azure DevOps. Cards show a state badge (Draft, Waiting for build, Build failed, Waiting for review, Waiting for author, Rejected, Approved, Conflict), reviewer approvals and build status, and are tied to the Item or bot that owns them. Completed PRs show in **Merged** for the day. Merge, close and approval stay in Azure DevOps: the drawer offers **Open in Azure DevOps**.
 - **Move cards by asking the owner bot.** Orca only lets the owner bot change its Item, so Move to, Complete, Cancel and dragging an Item send that bot a handoff on the Item (`orca orchestration send --to bot:<bot> --type handoff --item <n>`, run from a terminal in the bot's home workspace) asking it to run `orca bot item set|done|cancel`. Cancel asks for a reason. The card shows **Movimento pedido ao <bot>** until the status really changes; after 10 minutes the request is dropped with a notice. Without an owner bot the board can reach (paused, unpaired or without a home workspace) the actions are disabled with a hint.
 - **Item details** also list the Item's links and its latest comments and events (`orca bot item show`).
-- **Fábrica panel** in Orca's right sidebar (layers icon) with **Abrir Kanban** and the Azure DevOps PAT field. The status bar item and the command palette entry still open the board.
-
-### Configure Azure DevOps
-
-1. Create a PAT in Azure DevOps with **Code: Read** (it also reads policy evaluations through it).
-2. Either open the **Fábrica** panel in the right sidebar, paste the PAT and choose **Save PAT** (it goes to the plugin's encrypted secrets, `secrets:own`), or keep it in the macOS login Keychain as a generic password with service `azure-devops-pat` (`security add-generic-password -s azure-devops-pat -a "$USER" -w`). The panel secret wins over the Keychain. The panel shows only the source (PAT: painel, PAT: Keychain or PAT: ausente); the value stays in the worker's memory and never reaches settings, storage, logs, the panel or files.
-3. In Orca Settings › Plugins › Fábrica Kanban, set **Azure DevOps organization** (default `arezzosa`; several separated by commas). The PAT is only sent to `dev.azure.com` for those organizations; PR links of other organizations are skipped.
+- **Fábrica panel** in Orca's right sidebar (layers icon) with **Abrir Kanban** and the Azure DevOps PAT status (PAT: Keychain or PAT: ausente, never the value). The status bar item and the command palette entry still open the board.
 
 Azure DevOps PRs refresh with the GitHub interval and when Items link new PRs. The REST API uses `api-version=7.1` (`7.1-preview.1` for policy evaluations, the only version Azure DevOps publishes for it).
 
