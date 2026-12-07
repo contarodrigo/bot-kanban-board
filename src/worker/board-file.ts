@@ -9,12 +9,12 @@ export function pluginDataFolder() {
     process.platform === 'darwin'
       ? join(homedir(), 'Library', 'Application Support')
       : process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share')
-  return join(root, 'bot-kanban-board')
+  return join(root, 'fabrica-kanban')
 }
 
 export async function openBoard(orca: OrcaWorkerApi, path: string | null) {
   const folder = pluginDataFolder(),
-    file = 'Board.botkanban'
+    file = 'Board.fabricakanban'
   await mkdir(folder, { recursive: true })
   try {
     await writeFile(join(folder, file), '{}\n', { flag: 'wx' })
@@ -45,20 +45,20 @@ export async function openBoard(orca: OrcaWorkerApi, path: string | null) {
 }
 
 export function registerBoardCommands(orca: OrcaWorkerApi, path: () => Promise<string | null>) {
-  for (const id of ['bot-kanban-board.needs-you', 'bot-kanban-board.open'])
+  for (const id of ['fabrica-kanban.needs-you', 'fabrica-kanban.open'])
     orca.commands.register(id, async () => {
       try {
         await openBoard(orca, await path())
         orca.panels.post('board.focus', null)
       } catch (error) {
-        const body = String(error) + ' · Reopen Bot Kanban Board from the command palette.'
+        const body = String(error) + ' · Reopen Fábrica Kanban from the command palette.'
         await orca.host.call('statusBar.update', {
           id: 'needs-you',
           text: 'Board unavailable',
           tooltip: body,
           tone: 'danger',
         })
-        await orca.host.call('notifications.show', { title: 'Could not open Bot Kanban Board', body })
+        await orca.host.call('notifications.show', { title: 'Could not open Fábrica Kanban', body })
       }
     })
 }

@@ -199,7 +199,7 @@ export function settings(saved: MergePreferences, update: () => void, computers:
       panel.node.addEventListener('dismiss', () => list?.close())
       const footer = el('div', '', 'pf')
       footer.append(
-        el('span', 'Bot Kanban Board ' + version),
+        el('span', 'Fábrica Kanban ' + version),
         external('Who created this?', 'https://github.com/guilatrova'),
       )
       panel.node.append(footer)

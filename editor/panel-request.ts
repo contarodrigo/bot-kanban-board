@@ -21,7 +21,7 @@ export function recentCalls() {
 
 let lastReload = -Infinity
 function reloadAfterRefusal() {
-  const key = 'bot-kanban-board.last-refusal-reload'
+  const key = 'fabrica-kanban.last-refusal-reload'
   const now = Date.now()
   if (now - lastReload < 30_000) return false
   try {

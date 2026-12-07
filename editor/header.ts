@@ -134,7 +134,7 @@ export function boardHeader(
   filter.append(icon('M3 5h18M6 12h12M10 19h4'))
   filter.setAttribute('aria-label', 'Filters')
   updated.setAttribute('aria-label', 'Refresh board')
-  const brand = el('h1', 'Bot Kanban Board', 'brand')
+  const brand = el('h1', 'Fábrica Kanban', 'brand')
   brand.prepend(icon('M2 2h3.6v12H2zM6.7 2h3.6v8H6.7zM11.4 2H15v5h-3.6z', 16))
   const tools = el('div', '', 'header-tools')
   tools.append(updated, filter, gear)

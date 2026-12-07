@@ -1,14 +1,14 @@
 {
   "manifestVersion": 2,
-  "id": "bot-kanban-board",
-  "name": "Bot Kanban Board",
-  "version": "0.15.3",
-  "publisher": "guilatrova",
+  "id": "fabrica-kanban",
+  "name": "Fábrica Kanban",
+  "version": "0.16.0-fabrica.1",
+  "publisher": "contarodrigo",
   "license": "MIT",
-  "description": "See every Orca bot's open Items and pull requests on one board, answer what needs you, and merge in one click.",
+  "description": "Fork of Bot Kanban Board for the Orca bot software factory: Items, GitHub and Azure DevOps pull requests on one board.",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "All your bots, one board. Bot Kanban Board showing Needs you, In progress and pull requests ready to merge."
+    "alt": "All your bots, one board. Fábrica Kanban showing Needs you, In progress and pull requests ready to merge."
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -18,18 +18,18 @@
     "customEditors": [
       {
         "id": "board",
-        "title": "Bot Kanban Board",
-        "extensions": [".botkanban"],
+        "title": "Fábrica Kanban",
+        "extensions": [".fabricakanban"],
         "entry": "editor/board.html",
         "frame": "isolated"
       }
     ],
     "commands": [
-      { "id": "bot-kanban-board.open", "title": "Open Bot Kanban Board" },
-      { "id": "bot-kanban-board.needs-you", "title": "Show Needs you" }
+      { "id": "fabrica-kanban.open", "title": "Abrir Fábrica Kanban" },
+      { "id": "fabrica-kanban.needs-you", "title": "Show Needs you" }
     ],
     "statusBarItems": [
-      { "id": "needs-you", "text": "Needs you \u2026", "icon": "bell", "command": "bot-kanban-board.needs-you" }
+      { "id": "needs-you", "text": "Needs you \u2026", "icon": "bell", "command": "fabrica-kanban.needs-you" }
     ],
     "events": [
       { "on": "agent.status.changed" },
