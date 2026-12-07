@@ -1,14 +1,28 @@
 ![Bot Kanban Board](assets/cover.png)
 
-# Bot Kanban Board
+# Fábrica Kanban
 
-See your Orca bots’ Items alongside the GitHub pull requests they are working on, across this computer and its paired computers.
+Fork of [Bot Kanban Board](https://github.com/guilatrova/bot-kanban-board) (MIT) for the Orca bot software factory (BIG BOSS, Discovery, DevFront, DevBack, QA). It installs as its own plugin (`fabrica-kanban`, board files `.fabricakanban`), so it does not collide with the original.
+
+## What the fork adds
+
+- **Azure DevOps pull requests** next to GitHub ones. The board reads every `dev.azure.com/<org>/<project>/_git/<repo>/pullrequest/<id>` URL linked to or written in an Item, plus active PRs on the branch of each bot workspace whose remote is on Azure DevOps. Cards show a state badge (Draft, Waiting for build, Build failed, Waiting for review, Waiting for author, Rejected, Approved, Conflict), reviewer approvals and build status, and are tied to the Item or bot that owns them. Completed PRs show in **Merged** for the day. Merge, close and approval stay in Azure DevOps: the drawer offers **Open in Azure DevOps**.
+- **Item details** also list the Item's links and its latest comments and events (`orca bot item show`).
+- **Fábrica panel** in Orca's right sidebar (layers icon) with **Abrir Kanban** and the Azure DevOps PAT field. The status bar item and the command palette entry still open the board.
+
+### Configure Azure DevOps
+
+1. Create a PAT in Azure DevOps with **Code: Read** (it also reads policy evaluations through it).
+2. Open the **Fábrica** panel in the right sidebar, paste the PAT and choose **Save PAT**. It goes to the plugin's encrypted secrets (`secrets:own`, OS key store) and never to settings, storage, logs or files.
+3. In Orca Settings › Plugins › Fábrica Kanban, set **Azure DevOps organization** (default `arezzosa`; several separated by commas). The PAT is only sent to `dev.azure.com` for those organizations; PR links of other organizations are skipped.
+
+Azure DevOps PRs refresh with the GitHub interval and when Items link new PRs. The REST API uses `api-version=7.1` (`7.1-preview.1` for policy evaluations, the only version Azure DevOps publishes for it).
 
 ## Install and first run
 
-Install **Bot Kanban Board** from the Orca desktop plugin page (macOS or Linux, Orca 1.4.274 or later). For a local checkout, run `orca plugin install . --json` and follow its approval instructions. Install the Orca and GitHub CLIs, sign in to GitHub with `gh auth login`, and make sure the Orca desktop session can see your bots.
+Install **Fábrica Kanban** from a local checkout (macOS or Linux, Orca 1.4.274 or later). For a local checkout, run `orca plugin install . --json` and follow its approval instructions. Install the Orca and GitHub CLIs, sign in to GitHub with `gh auth login`, and make sure the Orca desktop session can see your bots.
 
-Choose **Open Bot Kanban Board** from the command palette or click **Needs you** in the status bar. The plugin creates and opens a **Board.botkanban** editor in a hidden utility project. To explore without live data, enable **Demo data** in Orca’s plugin settings and restart the plugin. On a demo-only first run, follow the setup message to add the board folder.
+Choose **Abrir Fábrica Kanban** from the command palette, click **Needs you** in the status bar or **Abrir Kanban** in the Fábrica sidebar panel. The plugin creates and opens a **Board.fabricakanban** editor in a hidden utility project. To explore without live data, enable **Demo data** in Orca’s plugin settings and restart the plugin. On a demo-only first run, follow the setup message to add the board folder.
 
 ## Read the columns
 
@@ -81,10 +95,10 @@ opens with those cards dimmed until each source refreshes.
 
 ## Develop
 
-Install the pinned pnpm version and run `pnpm install --frozen-lockfile`. Generate host declarations with `orca plugin types . --json`, or use `bash scripts/host-types.sh` on headless machines without the bundled declarations. Run `pnpm check` for formatting, strict type checks, lint and core unit tests. The plugin loads its TypeScript directly. The synthetic demo entry is `editor/demo.html` and can be served by a TypeScript-aware development server.
+Install the pinned pnpm version and run `pnpm install --frozen-lockfile`. Generate host declarations with `orca plugin types . --json`, or use `bash scripts/host-types.sh` on headless machines without the bundled declarations. Run `pnpm check` for formatting, strict type checks, lint and core unit tests, and `orca plugin test .` to also run the sidebar panel tests (`src/panel`) with Orca's panel runtime. `orca plugin check .` validates the manifest and renders the panel. The plugin loads its TypeScript directly. The synthetic demo entry is `editor/demo.html` and can be served by a TypeScript-aware development server.
 
 Serve the demo with `pnpm exec vite` if Vite is installed, then open `/editor/demo.html`. Append `?state=failure` to simulate one failed merge and try Retry.
 
 ## Credits
 
-Created by [Guilherme Latrova](https://github.com/guilatrova). The board uses Geist fonts under the [SIL Open Font License](editor/fonts/OFL.txt).
+Created by [Guilherme Latrova](https://github.com/guilatrova). Azure DevOps support and the Fábrica panel are maintained in the [contarodrigo/bot-kanban-board](https://github.com/contarodrigo/bot-kanban-board) fork. The board uses Geist fonts under the [SIL Open Font License](editor/fonts/OFL.txt).
