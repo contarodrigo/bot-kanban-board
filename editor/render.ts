@@ -132,6 +132,7 @@ export function view(
     mergedColumn.expandForDrag(queue.panel.classList.contains('on') || mergedColumn.lane.classList.contains('target'))
     const githubReady = data.sources.github.status === 'fresh'
     select.go.disabled = queue.busy || !githubReady
+    actions.setOwners(data.computers)
     if (data.sources.orca.status === 'fresh')
       actions.reconcile(
         data.computers.flatMap((c) => (c.source.ok ? c.source.value.items : [])),

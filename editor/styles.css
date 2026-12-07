@@ -1074,6 +1074,13 @@ header .chips {
   background: var(--line);
   margin: 4px 2px;
 }
+.mhint {
+  display: block;
+  max-width: 260px;
+  padding: 4px 10px;
+  color: var(--dim);
+  font-size: 11px;
+}
 .mlabel {
   font-size: 11px;
   color: var(--faint);

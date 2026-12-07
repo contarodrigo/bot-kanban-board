@@ -3,7 +3,7 @@ import { preferenceKeys } from '../src/core/startup-preferences'
 import { itemStatusActions } from '../src/core/flags'
 import { panelRequest } from './panel-request'
 import { getStorage, setStorage } from './storage'
-import { itemKey, type Item } from '../src/core/model'
+import { botKey, itemKey, type Computer, type Item } from '../src/core/model'
 import {
   moveState,
   moveTimeout,
@@ -40,7 +40,9 @@ export function itemActions(store: Awaited<ReturnType<typeof readActions>>, redr
       const item = items.find((i) => itemKey(i) === key)
       const result = moveState(move, item?.status ?? closed[key], now)
       if (result === 'pending') deadlines.push(move.at + moveTimeout)
-      else if (result === 'confirmed' || closed[key]) {
+      else {
+        if (result === 'expired' && !closed[key] && item)
+          notice(item.bot + ' não aplicou o movimento de #' + item.number + ' para ' + names[move.target] + '.')
         delete state.moves[key]
         dirty = true
       }
@@ -57,35 +59,51 @@ export function itemActions(store: Awaited<ReturnType<typeof readActions>>, redr
     const next = Math.min(...deadlines.filter((d) => d > now))
     if (Number.isFinite(next)) timer = setTimeout(redraw, Math.min(2147483647, next - now))
   }
+  /** Bots that can receive a move request: on a reachable computer with a home workspace. */
+  let owners = new Set<string>()
+  function setOwners(computers: Computer[]) {
+    owners = new Set(
+      computers.flatMap((c) =>
+        c.source.ok && !c.unpaired
+          ? c.source.value.bots
+              .filter(
+                (b) => b.home || (c.source.ok && c.source.value.workspaces.some((w) => w.bot === b.name && w.home)),
+              )
+              .map((b) => botKey(c.key, b.name))
+          : [],
+      ),
+    )
+  }
+  function ownerHint(item: Item) {
+    return owners.has(botKey(item.computer, item.bot))
+      ? ''
+      : 'Sem bot dono identificável para #' + item.number + ': abra o chat do bot no Orca e peça por lá.'
+  }
   function move(item: Item, target: Target) {
     if (!itemStatusActions || target === item.status) return
-    function request(reason?: string) {
+    const hint = ownerHint(item)
+    if (hint) {
+      notice(hint)
+      return
+    }
+    async function request(reason?: string) {
+      const sent = await panelRequest('item.move', {
+        computer: item.computer,
+        bot: item.bot,
+        number: item.number,
+        target,
+        ...(reason ? { reason } : {}),
+      })
+      if (!sent) {
+        notice('Não foi possível pedir ao ' + item.bot + '. Abra o chat do bot no Orca e peça por lá.')
+        return
+      }
       state.moves[itemKey(item)] = { target, at: Date.now() }
       changed()
-      const dialog = panel('Move to ' + names[target] + ' requested')
-      const text = reason
-        ? 'Please cancel item #' + item.number + '. Reason: ' + reason
-        : 'Please move item #' + item.number + ' to ' + names[target] + '.'
-      const field = el('textarea')
-      field.readOnly = true
-      field.value = text
-      field.setAttribute('aria-label', 'Request to paste')
-      dialog.append(
-        el('p', 'Copy this request, then open the bot chat in Orca and paste it. The bot has not been told.'),
-        field,
-        button('Open bot chat in Orca', async () => {
-          const result = await panelRequest('board.jump', {
-            computer: item.computer,
-            bot: item.bot,
-            number: item.number,
-          })
-          dialog.append(el('p', result))
-        }),
-      )
-      field.select()
+      notice('Movimento pedido ao ' + item.bot + ': #' + item.number + ' para ' + names[target] + '.')
     }
-    if (target === 'canceled') ask('Reason for canceling', '', request)
-    else request()
+    if (target === 'canceled') ask('Motivo do cancelamento', '', (reason) => void request(reason).catch(notice))
+    else void request().catch(notice)
   }
   function snooze(item: Item, choice: (typeof snoozeChoices)[number]) {
     state.sleeps[itemKey(item)] = snoozeUntil(choice, Date.now())
@@ -121,22 +139,33 @@ export function itemActions(store: Awaited<ReturnType<typeof readActions>>, redr
       return row
     }
     if (itemStatusActions) {
+      const hint = ownerHint(item)
       parent.node.append(el('div', 'Move to', 'mlabel'))
-      for (const [target, key] of [
-        ['needs_you', 'N'],
-        ['in_progress', 'P'],
-        ['waiting', 'W'],
-      ] as const)
+      const rows = (
+        [
+          ['needs_you', 'N'],
+          ['in_progress', 'P'],
+          ['waiting', 'W'],
+        ] as const
+      ).map(([target, key]) =>
         entry(
           names[target],
           key,
           () => move(item, target),
           item.status === target || (item.status === 'planned' && target === 'waiting'),
           target,
-        )
+        ),
+      )
       parent.node.append(el('hr'))
-      entry('Complete', 'D', () => move(item, 'done'), false, 'ok')
-      entry('Cancel…', '⌫', () => move(item, 'canceled'), false, 'bad')
+      rows.push(entry('Complete', 'D', () => move(item, 'done'), false, 'ok'))
+      rows.push(entry('Cancel…', '⌫', () => move(item, 'canceled'), false, 'bad'))
+      if (hint) {
+        for (const row of rows) {
+          row.disabled = true
+          row.title = hint
+        }
+        parent.node.append(el('small', hint, 'mhint'))
+      }
       parent.node.append(el('hr'))
     }
     let sub: ReturnType<typeof popover> | undefined
@@ -240,6 +269,8 @@ export function itemActions(store: Awaited<ReturnType<typeof readActions>>, redr
   }
   return {
     move,
+    setOwners,
+    ownerHint,
     menu,
     selector,
     reconcile,
@@ -248,10 +279,8 @@ export function itemActions(store: Awaited<ReturnType<typeof readActions>>, redr
     pending(i: Item) {
       if (!itemStatusActions) return ''
       const m = state.moves[itemKey(i)]
-      if (!m) return ''
-      return moveState(m, i.status, Date.now()) === 'expired'
-        ? 'The bot did not apply the move to ' + names[m.target]
-        : 'Move to ' + names[m.target] + ' requested'
+      if (!m || moveState(m, i.status, Date.now()) !== 'pending') return ''
+      return 'Movimento pedido ao ' + i.bot
     },
   }
 }

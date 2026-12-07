@@ -2,6 +2,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import type { Snapshot } from '../protocol'
 import type { Computer, ItemEvent, Source } from '../core/model'
 import { openBoard } from './board-file'
+import { requestMove } from './bot-message'
 import { itemEvents } from '../core/normalize'
 import { reader, source } from './sources/read'
 
@@ -31,6 +32,10 @@ export function serveFabrica(
 ) {
   orca.panels.handle('item.activity', async (input) =>
     demo ? { ok: true as const, value: [] } : itemActivity(await path('orcaPath'), data.computers, input),
+  )
+  orca.panels.handle(
+    'item.move',
+    async (input) => demo || requestMove(await path('orcaPath'), data.computers, input, (m) => orca.log(m)),
   )
   orca.panels.handle('board.open', async () => {
     try {
