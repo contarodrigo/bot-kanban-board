@@ -13,7 +13,9 @@
   "execution": "trusted-worker",
   "pluginApi": 1,
   "main": "src/worker/index.ts",
-  "engines": { "orca": ">=1.4.274" },
+  "engines": {
+    "orca": ">=1.4.274"
+  },
   "contributes": {
     "customEditors": [
       {
@@ -25,22 +27,62 @@
       }
     ],
     "commands": [
-      { "id": "fabrica-kanban.open", "title": "Abrir Fábrica Kanban" },
-      { "id": "fabrica-kanban.needs-you", "title": "Show Needs you" }
+      {
+        "id": "fabrica-kanban.open",
+        "title": "Abrir Fábrica Kanban"
+      },
+      {
+        "id": "fabrica-kanban.needs-you",
+        "title": "Show Needs you"
+      }
     ],
     "statusBarItems": [
-      { "id": "needs-you", "text": "Needs you \u2026", "icon": "bell", "command": "fabrica-kanban.needs-you" }
+      {
+        "id": "needs-you",
+        "text": "Needs you …",
+        "icon": "bell",
+        "command": "fabrica-kanban.needs-you"
+      }
     ],
     "events": [
-      { "on": "agent.status.changed" },
-      { "on": "workspace.created" },
-      { "on": "workspace.removed" },
-      { "on": "workspace.changed" }
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.created"
+      },
+      {
+        "on": "workspace.removed"
+      },
+      {
+        "on": "workspace.changed"
+      }
     ],
     "settings": [
-      { "key": "demo", "type": "boolean", "default": false, "title": "Demo data (restart plugin to apply)" },
-      { "key": "orcaPath", "type": "string", "default": "", "title": "Orca executable path" },
-      { "key": "ghPath", "type": "string", "default": "", "title": "GitHub CLI executable path" },
+      {
+        "key": "demo",
+        "type": "boolean",
+        "default": false,
+        "title": "Demo data (restart plugin to apply)"
+      },
+      {
+        "key": "orcaPath",
+        "type": "string",
+        "default": "",
+        "title": "Orca executable path"
+      },
+      {
+        "key": "ghPath",
+        "type": "string",
+        "default": "",
+        "title": "GitHub CLI executable path"
+      },
+      {
+        "key": "azureOrg",
+        "type": "string",
+        "default": "arezzosa",
+        "title": "Azure DevOps organization (comma-separated; the PAT is only sent to these)"
+      },
       {
         "key": "itemsSeconds",
         "type": "integer",
@@ -57,14 +99,38 @@
         "minimum": 10,
         "maximum": 3600
       }
+    ],
+    "panels": [
+      {
+        "id": "fabrica",
+        "title": "Fábrica",
+        "icon": "layers",
+        "entry": "src/panel/fabrica.tsx",
+        "ui": "components"
+      }
     ]
   },
   "capabilities": [
-    { "kind": "notifications:show" },
-    { "kind": "storage:own" },
-    { "kind": "settings:own" },
-    { "kind": "workspace:read" },
-    { "kind": "workspace:write" },
-    { "kind": "agent:read" }
+    {
+      "kind": "notifications:show"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "secrets:own"
+    }
   ]
 }

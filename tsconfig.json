@@ -9,5 +9,6 @@
     "typeRoots": ["./.orca/types", "./node_modules/@types"],
     "types": ["node", "orca", "orca-services", "orca-worker", "orca-frame", "orca-host"]
   },
-  "include": ["src", "editor", "test"]
+  "include": ["src", "editor", "test", "vitest.config.ts"],
+  "exclude": ["src/panel"]
 }

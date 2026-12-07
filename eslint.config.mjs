@@ -1,7 +1,7 @@
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
 export default tseslint.config(
-  { ignores: ['.orca/**', 'node_modules/**'] },
+  { ignores: ['.orca/**', 'node_modules/**', 'src/panel/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
