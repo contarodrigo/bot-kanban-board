@@ -12,7 +12,6 @@ import type { Failure, PullRequest, Source } from '../../core/model'
 export const apiVersion = '7.1'
 // Policy evaluations are only published as a preview in 7.1.
 export const policyApiVersion = '7.1-preview.1'
-export const patSecret = 'azure-devops-pat'
 
 type Fetch = typeof fetch
 export class AzureFailure extends Error {
@@ -177,7 +176,7 @@ export function azureFailure(error: unknown): Failure {
     message: error instanceof Error ? error.message : String(error),
     next:
       status === 401
-        ? 'Save a valid PAT (Code: Read) in the Fábrica panel in the right sidebar.'
+        ? 'Update the Keychain item azure-devops-pat with a valid PAT (Code: Read, Build: Read).'
         : 'Check the connection and refresh.',
   }
 }

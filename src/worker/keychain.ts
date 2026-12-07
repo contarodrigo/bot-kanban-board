@@ -21,7 +21,8 @@ export function keychainReader(
   let cached: { value: string | null; at: number } | undefined
   return async function read(): Promise<string | null> {
     if (platform !== 'darwin') return null
-    if (cached && Date.now() - cached.at < ttl) return cached.value
+    // Only a found token is cached, so a newly created Keychain item is picked up on the next read.
+    if (cached?.value && Date.now() - cached.at < ttl) return cached.value
     const value = await new Promise<string | null>((resolve) => {
       try {
         exec('security', ['find-generic-password', '-s', keychainService, '-w'], { timeout: 5000 }, (error, stdout) => {

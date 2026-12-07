@@ -20,6 +20,16 @@ describe('Keychain PAT', () => {
       ['find-generic-password', '-s', keychainService, '-w'],
     ])
   })
+  it('reads again after a miss so a new Keychain item is picked up', async () => {
+    let stdout = ''
+    const exec = vi.fn((_f: string, _a: string[], _o: { timeout: number }, callback: Callback) =>
+      callback(stdout ? null : Error('not found'), stdout),
+    )
+    const read = keychainReader(exec, 'darwin')
+    expect(await read()).toBeNull()
+    stdout = 'token'
+    expect(await read()).toBe('token')
+  })
   it('is null when the item is missing, empty or on Linux', async () => {
     expect(await keychainReader(fakeExec('', Error('not found')), 'darwin')()).toBeNull()
     expect(await keychainReader(fakeExec('  \n'), 'darwin')()).toBeNull()
@@ -29,12 +39,10 @@ describe('Keychain PAT', () => {
   })
 })
 
-function fakeOrca(secret: string | null) {
+function fakeOrca() {
   const handlers = new Map<string, (input?: unknown) => unknown>()
   const logs: string[] = []
   const orca = {
-    secrets: { get: async () => secret, set: vi.fn(), delete: vi.fn() },
-    host: { call: async () => ({ status: 'os-keyring' }) },
     panels: { handle: (name: string, handler: (input?: unknown) => unknown) => handlers.set(name, handler) },
     log: (message: string) => logs.push(message),
   }
@@ -49,13 +57,12 @@ const empty = () =>
     total: 0,
   }) as unknown as Snapshot
 
-describe('PAT source order', () => {
+describe('PAT source', () => {
   it.each([
-    ['panel-secret', 'keychain-secret', 'panel'],
-    [null, 'keychain-secret', 'keychain'],
-    [null, null, 'none'],
-  ] as const)('panel=%s keychain=%s → %s', async (panel, keychain, source) => {
-    const { orca, handlers, logs } = fakeOrca(panel)
+    ['keychain-secret', 'keychain'],
+    [null, 'none'],
+  ] as const)('keychain=%s → %s', async (keychain, source) => {
+    const { orca, handlers, logs } = fakeOrca()
     const sync = azureSync(
       orca as never,
       empty(),
@@ -66,9 +73,9 @@ describe('PAT source order', () => {
     )
     await sync.refresh()
     const state = (await handlers.get('azure.config.get')!()) as Record<string, unknown>
-    expect(state).toMatchObject({ source, configured: source !== 'none', orgs: ['arezzosa'] })
-    const shown = JSON.stringify(state) + logs.join(' ')
-    expect(shown).not.toContain('secret')
+    expect(state).toEqual({ source, configured: source !== 'none', orgs: ['arezzosa'], status: expect.any(String) })
+    expect(JSON.stringify(state) + logs.join(' ')).not.toContain('secret')
+    expect(handlers.has('azure.pat.set')).toBe(false)
   })
 })
 

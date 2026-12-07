@@ -1,53 +1,28 @@
-// Right sidebar panel: opens the board and stores the Azure DevOps PAT in the plugin's secrets.
+// Right sidebar panel: opens the board and shows whether the Azure DevOps PAT is in the Keychain.
 // Orca strips the types and compiles the JSX when the panel loads.
-import { atom, Badge, Button, Heading, Input, plugin, read, Row, set, Stack, Text, type PanelContext } from 'orca'
+import { atom, Badge, Button, Heading, plugin, read, Row, set, Stack, Text, type PanelContext } from 'orca'
 import type { AzureConfigState } from '../protocol'
 
-const sourceLabels: Record<AzureConfigState['source'], string> = {
-  panel: 'PAT: painel',
-  keychain: 'PAT: Keychain',
-  none: 'PAT: ausente',
-}
+export const setupCommand = 'security add-generic-password -a "$USER" -s azure-devops-pat -l "Azure DevOps PAT" -w'
 const config = atom<AzureConfigState | null>(null)
-const draft = atom('')
-const message = atom<{ text: string; tone: 'neutral' | 'success' | 'danger' } | null>(null)
+const message = atom<string | null>(null)
 
 async function openBoard() {
   set(message, null)
   const result = await plugin.request('board.open')
-  if (!result.ok) set(message, { text: result.message, tone: 'danger' })
+  if (!result.ok) set(message, result.message)
 }
 
-async function savePat() {
-  const pat = read(draft).trim()
-  if (!pat) return
+async function check() {
   try {
-    set(config, await plugin.request('azure.pat.set', { pat }))
-    set(draft, '')
-    set(message, { text: 'PAT saved in Orca secrets.', tone: 'success' })
-  } catch (error) {
-    set(message, { text: error instanceof Error ? error.message : String(error), tone: 'danger' })
+    set(config, await plugin.request('azure.config.get'))
+  } catch {
+    set(config, { configured: false, source: 'none', orgs: [], status: 'Worker unavailable' })
   }
 }
 
-async function removePat() {
-  set(config, await plugin.request('azure.pat.delete'))
-  set(message, { text: 'PAT removed.', tone: 'neutral' })
-}
-
 export function setup(ctx: PanelContext): void {
-  void plugin
-    .request('azure.config.get')
-    .then((value) => set(config, value))
-    .catch(() =>
-      set(config, {
-        configured: false,
-        source: 'none',
-        orgs: [],
-        protection: 'unknown',
-        status: 'Worker unavailable',
-      }),
-    )
+  void check()
   void ctx
 }
 
@@ -60,49 +35,30 @@ export default function Panel() {
       <Button icon="layers" onPress={openBoard}>
         Abrir Kanban
       </Button>
+      {note ? (
+        <Text tone="danger" size="xs">
+          {note}
+        </Text>
+      ) : null}
       <Stack gap="sm">
         <Row justify="between">
           <Heading level={3}>Azure DevOps</Heading>
           <Badge tone={state?.configured ? 'success' : 'neutral'}>
-            {state === null ? '…' : sourceLabels[state.source]}
+            {state === null ? '…' : state.configured ? 'PAT: Keychain' : 'PAT: ausente'}
           </Badge>
         </Row>
-        <Text muted size="xs">
-          {'Organization: ' + (state?.orgs.join(', ') || 'any') + ' · change it in Orca Settings › Plugins.'}
-        </Text>
-        {state ? <Text size="xs">{state.status}</Text> : null}
-        <Input
-          label="Personal access token (Code: Read)"
-          type="password"
-          value={read(draft)}
-          onChange={(value) => set(draft, value)}
-          onSubmit={savePat}
-        />
-        <Row gap="xs">
-          <Button variant="solid" onPress={savePat}>
-            Save PAT
-          </Button>
-          {state?.source === 'panel' ? (
-            <Button variant="ghost" tone="danger" onPress={removePat}>
-              Remove PAT
-            </Button>
-          ) : null}
-        </Row>
-        {state?.source === 'keychain' ? (
+        {state && !state.configured ? (
           <Text muted size="xs">
-            Using the macOS Keychain item azure-devops-pat. A PAT saved here takes precedence.
+            {'Configure no Terminal: ' + setupCommand}
           </Text>
         ) : null}
-        {state?.protection === 'unavailable' ? (
-          <Text tone="warning" size="xs">
-            This computer has no OS key store, so Orca cannot save secrets.
-          </Text>
-        ) : null}
-        {note ? (
-          <Text tone={note.tone} size="xs">
-            {note.text}
-          </Text>
-        ) : null}
+        <Text muted size="xs">
+          {'Organização: ' + (state?.orgs.join(', ') || 'qualquer') + ' · muda em Settings › Plugins.'}
+        </Text>
+        {state?.configured ? <Text size="xs">{state.status}</Text> : null}
+        <Button variant="ghost" size="sm" onPress={check}>
+          Verificar de novo
+        </Button>
       </Stack>
     </Stack>
   )

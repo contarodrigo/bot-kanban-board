@@ -3,7 +3,7 @@ import type { AzureConfigState, Snapshot } from '../protocol'
 import { azurePrRefs, azureRepo } from '../core/azure'
 import { mergedToday } from '../core/merge'
 import { prKey, type PullRequest } from '../core/model'
-import { azure, patSecret } from './sources/azure'
+import { azure } from './sources/azure'
 import { dedupe } from './dedupe'
 import { keychainReader } from './keychain'
 
@@ -46,13 +46,10 @@ export function azureSync(
       t.refs.map((r) => r.repo + '#' + r.number).sort(),
       t.branches.map((b) => b.repo + ' ' + b.branch).sort(),
     ])
-  const saved = () => orca.secrets.get(patSecret).catch(() => null)
-  /** Panel secret first, then the macOS Keychain. Kept in memory only. */
+  /** The macOS Keychain is the only PAT source. Kept in memory only. */
   async function token(): Promise<{ value: string | null; source: AzureConfigState['source'] }> {
-    const panel = await saved()
-    if (panel) return { value: panel, source: 'panel' }
-    const fromKeychain = await keychain().catch(() => null)
-    return fromKeychain ? { value: fromKeychain, source: 'keychain' } : { value: null, source: 'none' }
+    const value = await keychain().catch(() => null)
+    return value ? { value, source: 'keychain' } : { value: null, source: 'none' }
   }
 
   function apply(prs: PullRequest[], done: Snapshot['merged']) {
@@ -119,33 +116,13 @@ export function azureSync(
   }
 
   async function config(): Promise<AzureConfigState> {
-    const protection = await orca.host
-      .call('secrets.protection')
-      .then((r) => r.status)
-      .catch(() => 'unknown' as const)
     const { source } = await token()
-    return {
-      configured: source !== 'none',
-      source,
-      orgs: orgList(settings().azureOrg),
-      protection,
-      status: lastStatus,
-    }
+    return { configured: source !== 'none', source, orgs: orgList(settings().azureOrg), status: lastStatus }
   }
 
-  orca.panels.handle('azure.config.get', () => config())
-  orca.panels.handle('azure.pat.set', async (input) => {
-    const value = typeof input?.pat === 'string' ? input.pat.trim() : ''
-    if (!/^[\x21-\x7e]{20,200}$/.test(value))
-      throw Object.assign(Error('That does not look like a PAT.'), { code: 'invalid_params' })
-    await orca.secrets.set(patSecret, value)
-    lastStatus = 'Saved · reading…'
-    await refresh()
-    return config()
-  })
-  orca.panels.handle('azure.pat.delete', async () => {
-    await orca.secrets.delete(patSecret)
-    await refresh()
+  orca.panels.handle('azure.config.get', async () => {
+    const before = (await token()).source
+    if (before !== 'none' && !data.sources.azure) await refresh()
     return config()
   })
   /** After an Item read: reads again only when Items name new PRs or branches. */

@@ -3,10 +3,9 @@ import type { Changes } from './core/snapshot-diff'
 import type { MergedPr, MergeMethod, RepositoryFacts } from './core/merge'
 export interface AzureConfigState {
   configured: boolean
-  /** Where the PAT comes from; never the value. */
-  source: 'panel' | 'keychain' | 'none'
+  /** Where the PAT comes from (only the macOS Keychain); never the value. */
+  source: 'keychain' | 'none'
   orgs: string[]
-  protection: 'os-keyring' | 'unavailable' | 'unknown'
   status: string
 }
 export interface MoveRequest {
@@ -117,8 +116,6 @@ declare module 'orca' {
       output: Source<ItemEvent[]>
     }
     'azure.config.get': { input: undefined; output: AzureConfigState }
-    'azure.pat.set': { input: { pat: string }; output: AzureConfigState }
-    'azure.pat.delete': { input: undefined; output: AzureConfigState }
     'board.open': { input: undefined; output: { ok: boolean; message: string } }
     'board.jump': { input: { computer: string; bot: string; number?: number; workspace?: string }; output: string }
   }
