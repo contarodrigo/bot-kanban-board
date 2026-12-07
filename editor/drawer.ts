@@ -1,6 +1,7 @@
 import { itemStatusActions } from '../src/core/flags'
 import { panelRequest } from './panel-request'
-import { el, button, labels, notice, prPill, external, badge } from './dom'
+import { el, button, labels, notice, prPill, external, externalLink, badge, describeFailure } from './dom'
+import { stageLabels, voteLabel } from '../src/core/azure'
 import { age, prStats } from '../src/core/presentation'
 import { showFiles } from './diff'
 import { isClosed, itemKey, prKey, type Item, type MappedPr, type Workspace } from '../src/core/model'
@@ -65,35 +66,105 @@ export function drawers(openMerge: (p: MappedPr) => void, statusSelector: (i: It
         if (tree) workspace(tree)
       }
     }
-    for (const p of prs.filter((p) => p.items.some((m) => itemKey(m) === itemKey(i))))
-      body.append(button('View diff · ' + prKey(p), () => pr(p, card)))
+    const linked = prs.filter((p) => p.items.some((m) => itemKey(m) === itemKey(i)))
+    for (const p of linked)
+      body.append(button((p.provider === 'azure' ? 'View PR · ' : 'View diff · ') + prKey(p), () => pr(p, card)))
+    links(i, linked)
     body.append(button('Open chat in Orca', answer))
     section('Chat', i.chat)
+    activity(i)
+  }
+  function links(i: Item, linked: MappedPr[]) {
+    const urls = [...new Set((i.links ?? []).map((l) => l.ref).concat(linked.map((p) => p.url)))].filter((u) =>
+      /^https:\/\//i.test(u),
+    )
+    const refs = (i.links ?? []).filter((l) => !/^https:\/\//i.test(l.ref))
+    if (!urls.length && !refs.length) return
+    const list = el('ul', '', 'activity')
+    for (const url of urls) {
+      const row = el('li')
+      row.append(externalLink(url, url))
+      list.append(row)
+    }
+    for (const l of refs) list.append(el('li', l.kind + ': ' + l.ref))
+    body.append(el('h3', 'Links'), list)
+  }
+  function activity(i: Item) {
+    if (!i.uid) return
+    const list = el('ul', '', 'activity'),
+      status = el('p', 'Loading activity…')
+    body.append(el('h3', 'Recent activity'), status, list)
+    const shown = body
+    void panelRequest('item.activity', { computer: i.computer, uid: i.uid })
+      .then((result) => {
+        if (!shown.isConnected || !shown.contains(list)) return
+        if (!result.ok) {
+          status.textContent = describeFailure(result)
+          return
+        }
+        status.remove()
+        if (!result.value.length) list.append(el('li', 'No activity yet.'))
+        for (const e of result.value) {
+          const row = el('li')
+          row.append(el('time', e.kind + ' · ' + age(e.at)), e.text)
+          list.append(row)
+        }
+      })
+      .catch((error) => {
+        status.textContent = String(error)
+      })
+  }
+  function azurePr(p: MappedPr) {
+    const details = p.azure!
+    body.append(
+      el('small', 'Azure DevOps · ' + prKey(p) + ' · ' + age(p.updated)),
+      el('h2', p.title),
+      prPill(p),
+      external('Open in Azure DevOps', p.url),
+    )
+    section('Status', stageLabels[details.stage] + (details.author ? ' · by ' + details.author : ''))
+    section('Branch', p.head + ' → ' + p.base)
+    section(
+      'Reviewers',
+      details.reviewers.map((r) => r.name + (r.required ? ' (required)' : '') + ' · ' + voteLabel(r.vote)).join('\n') ||
+        'No reviewers',
+    )
+    section(
+      'Policies',
+      details.policies.map((c) => c.name + ' · ' + c.status + (c.blocking ? '' : ' (optional)')).join('\n') ||
+        'No policy evaluations',
+    )
+    section('Conflicts', p.mergeable === 'CONFLICTING' ? 'This pull request has merge conflicts.' : null)
+    section('Merging', 'Merge and approval stay in Azure DevOps in this version.')
   }
   function pr(p: MappedPr, card: HTMLElement) {
     open(card)
     body.style.setProperty('--tone', 'var(--prs)')
     const match = p.items[0] ?? p.workspaces[0]
     if (match) body.append(badge(match.computer, match.bot), el('small', match.bot))
-    body.append(
-      el('small', prKey(p) + ' · ' + age(p.updated)),
-      el('h2', p.title),
-      prPill(p),
-      el('p', prStats(p).diff, 'diff-counts'),
-      button(
-        'Merge',
-        () => {
-          dialog.close()
-          openMerge(p)
-        },
-        'merge-action',
-      ),
-      external('Files on GitHub', p.url + '/files'),
-      external('Conversation on GitHub', p.url),
-    )
+    if (p.azure) azurePr(p)
+    else
+      body.append(
+        el('small', prKey(p) + ' · ' + age(p.updated)),
+        el('h2', p.title),
+        prPill(p),
+        el('p', prStats(p).diff, 'diff-counts'),
+        button(
+          'Merge',
+          () => {
+            dialog.close()
+            openMerge(p)
+          },
+          'merge-action',
+        ),
+        external('Files on GitHub', p.url + '/files'),
+        external('Conversation on GitHub', p.url),
+      )
     section('Stack', p.behind ? 'Behind ' + p.behind : null)
-    section('Branch', p.head + ' → ' + p.base)
-    section('Closes', p.closes.map(prKey).join(', '))
+    if (!p.azure) {
+      section('Branch', p.head + ' → ' + p.base)
+      section('Closes', p.closes.map(prKey).join(', '))
+    }
     if (p.how)
       section(
         'Matched by',
@@ -105,6 +176,7 @@ export function drawers(openMerge: (p: MappedPr) => void, statusSelector: (i: It
       )
     section('Items', p.items.map((i) => i.bot + ' #' + i.number + ' · ' + i.title).join('\n'))
     for (const w of p.workspaces) workspace(w)
+    if (p.azure) return
     const files = el('div')
     body.append(el('h3', 'Changes'), files)
     void showFiles(files, p)

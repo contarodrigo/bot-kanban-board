@@ -1,6 +1,7 @@
 import { trafficReport } from './storage'
 import { cached, persist } from './frame-cache'
-import { botKey, type Computer } from '../src/core/model'
+import { botKey, type Computer, type PullRequest } from '../src/core/model'
+import { stageLabels } from '../src/core/azure'
 import { panelRequest } from './panel-request'
 import type { Failure } from '../src/core/model'
 function hideIds(text: string) {
@@ -53,15 +54,16 @@ export const labels = {
 export function conflictPill() {
   return el('mark', 'Conflict', 'conflict')
 }
-export function prPill(pr: { draft: boolean; mergeable: string }) {
+export function prPill(pr: Pick<PullRequest, 'draft' | 'mergeable' | 'azure'>) {
+  if (pr.azure) return el('mark', stageLabels[pr.azure.stage], pr.azure.stage)
   if (pr.draft) return el('mark', 'Draft', 'draft')
   if (pr.mergeable === 'CONFLICTING') return conflictPill()
   return el('mark', pr.mergeable === 'MERGEABLE' ? 'Ready to merge' : 'Ready for review', 'ready')
 }
 export async function openExternal(url: string) {
-  if (new URL(url).protocol !== 'https:') throw Error('Invalid GitHub URL')
+  if (new URL(url).protocol !== 'https:') throw Error('Invalid link URL')
   const result = await orca.shell?.openExternal(url)
-  if (!result?.opened) notice('GitHub did not open. Allow the link in Orca and try again.')
+  if (!result?.opened) notice('The link did not open. Allow it in Orca and try again.')
 }
 export function externalLink(label: string, url: string) {
   const link = el('a', label)

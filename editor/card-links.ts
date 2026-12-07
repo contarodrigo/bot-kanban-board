@@ -1,5 +1,16 @@
 import { itemKey, prKey, type Item, type MappedPr } from '../src/core/model'
-import { button } from './dom'
+import { button, el } from './dom'
+import { reviewSummary } from '../src/core/azure'
+import { prStats } from '../src/core/presentation'
+import type { PullRequest } from '../src/core/model'
+
+/** Azure DevOps cards show reviews and builds instead of diff counts. */
+export function azureStats(row: PullRequest, stats: HTMLElement) {
+  const { check, failed } = prStats(row)
+  stats.append(el('span', 'Azure DevOps', 'provider'), ' · ', row.azure ? reviewSummary(row.azure) : '')
+  if (check) stats.append(' · ', el('span', check, failed ? 'failed' : ''))
+  return stats
+}
 export function appendCardLinks(
   links: (Item | MappedPr)[],
   cards: Map<string, HTMLElement>,

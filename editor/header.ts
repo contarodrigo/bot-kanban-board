@@ -208,6 +208,7 @@ export function boardHeader(
       const warnings = board.bots.flatMap((b) =>
         b.warning && !b.chip ? [b.name + ' · ' + describeFailure(b.warning)] : [],
       )
+      if (data.azureError) warnings.push('Azure DevOps · ' + describeFailure(data.azureError))
       message.textContent =
         data.banner ??
         (data.itemsAt && !board.bots.length && board.computers.every((c) => !c.error && !c.warning)

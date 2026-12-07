@@ -1,4 +1,4 @@
-import { age } from '../src/core/presentation'
+import { age, shortRef } from '../src/core/presentation'
 import { type MergedPr } from '../src/core/merge'
 import { prKey } from '../src/core/model'
 import { el, externalLink } from './dom'
@@ -7,8 +7,8 @@ import { icon } from './lanes'
 export function mergedRow(pr: MergedPr) {
   const node = el('div', '', 'merged-card'),
     meta = el('small'),
-    url = 'https://github.com/' + pr.repo + '/pull/' + pr.number
-  const link = externalLink(prKey(pr), url)
+    url = pr.provider === 'azure' ? pr.url : 'https://github.com/' + pr.repo + '/pull/' + pr.number
+  const link = externalLink(pr.provider === 'azure' ? shortRef(pr) : prKey(pr), url)
   link.className = 'gh'
   link.append(icon('M6 18 18 6M7 6h11v11'))
   meta.append(link, ' · ', el('time', age(pr.mergedAt)))

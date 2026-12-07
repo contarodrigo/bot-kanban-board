@@ -719,6 +719,42 @@ mark.draft {
   background: var(--raise);
   color: var(--dim);
 }
+mark.approved {
+  background: var(--run-soft);
+  color: var(--ok);
+}
+mark.build,
+mark.review,
+mark.waiting_author {
+  background: var(--wait-soft);
+  color: var(--wait);
+}
+mark.rejected,
+mark.build_failed {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.provider {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.activity li {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.activity time {
+  display: block;
+  color: var(--dim);
+  font-size: 11px;
+}
 .list > h3,
 .list > details > summary {
   font-size: 11px;

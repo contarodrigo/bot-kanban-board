@@ -1,4 +1,4 @@
-import { appendCardLinks } from './card-links'
+import { appendCardLinks, azureStats } from './card-links'
 import { itemStatusActions } from '../src/core/flags'
 import { panelRequest } from './panel-request'
 import { setStorage } from './storage'
@@ -14,7 +14,7 @@ import { cardMotion } from './card-motion'
 import { buildBoard } from '../src/core/board'
 import { itemKey, prKey, isClosed, type Item, type MappedPr } from '../src/core/model'
 import type { Snapshot } from '../src/protocol'
-import { patch, el, button, badge, notice, labels, conflictPill } from './dom'
+import { patch, el, button, badge, notice, labels, conflictPill, prPill } from './dom'
 import { drawers } from './drawer'
 import { mergeDialog } from './merge-dialog'
 import { laneKeys, makeLane, divider, icon, type Lane } from './lanes'
@@ -162,7 +162,8 @@ export function view(
       const element = node
       const links = isItem ? prs.filter((p) => p.items.some((i) => itemKey(i) === key)) : row.items
       const merging = !isItem && !!data.running?.includes(key)
-      const stale = data.sources[isItem ? 'orca' : 'github'].status !== 'fresh'
+      const azure = !isItem && row.provider === 'azure'
+      const stale = (isItem ? data.sources.orca : azure ? data.sources.azure : data.sources.github)?.status !== 'fresh'
       node.inert = merging || stale
       node.classList.toggle('merging', merging)
       const signature = JSON.stringify([
@@ -191,9 +192,9 @@ export function view(
         }
         node.ondragend = zones.resetDrag
       } else {
-        node.draggable = !queue.busy && !stale
+        node.draggable = !azure && !queue.busy && !stale
         node.ondragstart = (e) => {
-          if (queue.busy) {
+          if (queue.busy || azure) {
             e.preventDefault()
             return
           }
@@ -204,7 +205,7 @@ export function view(
         node.ondragend = zones.resetDrag
       }
       node.onclick = (e) => {
-        if (isItem || !select.click(e, key)) open()
+        if (isItem || azure || !select.click(e, key)) open()
       }
       node.onkeydown = (e) => {
         if (e.target === element && (e.key === 'Enter' || e.key === ' ')) {
@@ -235,8 +236,8 @@ export function view(
         )
         node.append(el('h3', row.title), meta)
         const stats = el('small', '', 'pr-stats')
-        if (!isItem) node.append(select.checkbox(key))
-        if (!closed) {
+        if (!isItem && !azure) node.append(select.checkbox(key))
+        if (!closed && !azure) {
           const toggle = button(
             '',
             (e) => {
@@ -281,7 +282,8 @@ export function view(
           node.title = sub ?? ''
           const active = row.workers.find((w) => w.state === 'working')
           if (active) node.append(el('mark', '● ' + active.title, 'running'))
-        } else {
+        } else if (row.azure) node.append(azureStats(row, stats), prPill(row))
+        else {
           const { diff, check, failed } = prStats(row)
           stats.append(diff)
           if (check) stats.append(' · ', el('span', check, failed ? 'failed' : ''))
@@ -343,7 +345,7 @@ export function view(
         cards.delete(key)
         signatures.delete(key)
       }
-    select.draw(githubReady ? prs : [])
+    select.draw(githubReady ? prs.filter((p) => p.provider !== 'azure') : [])
     animate(alive)
     if (data.focus) {
       focus()

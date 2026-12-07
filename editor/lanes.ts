@@ -88,7 +88,9 @@ export function makeLane(key: Lane, collapsed: Set<string>, save: () => Promise<
     showCards(nodes: HTMLElement[], sources: Snapshot['sources'], compact: boolean, filtered = false) {
       emptyLabel.textContent = filtered ? 'Nothing here for these repos' : drawings[key][0]
       const source = sources[key === 'prs' || key === 'merged' ? 'github' : 'orca']
-      const reading = !source.at && source.status !== 'failed'
+      // Azure DevOps cards can show while GitHub is still loading or unavailable.
+      const azure = key === 'prs' && sources.azure?.status === 'fresh' && nodes.length > 0
+      const reading = !azure && !source.at && source.status !== 'failed'
       patch(list, reading ? [skeletonCard(compact, key === 'merged')] : nodes.length ? nodes : [empty])
       lane.classList.toggle('is-stale', source.status !== 'fresh')
       failure.hidden = source.status !== 'failed'
