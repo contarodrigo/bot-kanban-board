@@ -3,9 +3,18 @@ import type { Changes } from './core/snapshot-diff'
 import type { MergedPr, MergeMethod, RepositoryFacts } from './core/merge'
 export interface AzureConfigState {
   configured: boolean
+  /** Where the PAT comes from; never the value. */
+  source: 'panel' | 'keychain' | 'none'
   orgs: string[]
   protection: 'os-keyring' | 'unavailable' | 'unknown'
   status: string
+}
+export interface MoveRequest {
+  computer: string
+  bot: string
+  number: number
+  target: 'planned' | 'waiting' | 'needs_you' | 'in_progress' | 'done' | 'canceled'
+  reason?: string
 }
 export interface BotMessage {
   computer: string
@@ -77,6 +86,7 @@ declare module 'orca' {
     'panel.failure': { input: PanelRejection; output: null }
     'storage.failure': { input: { key: string; valueBytes: number; error: string }; output: null }
     'bot.tell': { input: BotMessage; output: boolean }
+    'item.move': { input: MoveRequest; output: boolean }
     'board.visibility': { input: TrafficReport & { visible: boolean }; output: null }
     'board.get': {
       input: TrafficReport & Partial<Version> & { index?: number; fresh?: boolean; visible?: boolean }

@@ -5,6 +5,7 @@ import { mergedToday } from '../core/merge'
 import { prKey, type PullRequest } from '../core/model'
 import { azure, patSecret } from './sources/azure'
 import { dedupe } from './dedupe'
+import { keychainReader } from './keychain'
 
 export const orgList = (value: unknown) =>
   String(value ?? '')
@@ -34,6 +35,7 @@ export function azureSync(
   settings: () => Record<string, unknown>,
   publish: () => void,
   log: (error: unknown) => void,
+  keychain: () => Promise<string | null> = keychainReader(),
 ) {
   let rows: PullRequest[] = []
   let merged: Snapshot['merged'] = []
@@ -44,7 +46,14 @@ export function azureSync(
       t.refs.map((r) => r.repo + '#' + r.number).sort(),
       t.branches.map((b) => b.repo + ' ' + b.branch).sort(),
     ])
-  const pat = () => orca.secrets.get(patSecret).catch(() => null)
+  const saved = () => orca.secrets.get(patSecret).catch(() => null)
+  /** Panel secret first, then the macOS Keychain. Kept in memory only. */
+  async function token(): Promise<{ value: string | null; source: AzureConfigState['source'] }> {
+    const panel = await saved()
+    if (panel) return { value: panel, source: 'panel' }
+    const fromKeychain = await keychain().catch(() => null)
+    return fromKeychain ? { value: fromKeychain, source: 'keychain' } : { value: null, source: 'none' }
+  }
 
   function apply(prs: PullRequest[], done: Snapshot['merged']) {
     const before = data.prs.length
@@ -58,8 +67,8 @@ export function azureSync(
 
   function refresh() {
     return dedupe('refresh-azure', async () => {
-      const token = await pat()
-      if (!token) {
+      const { value: pat } = await token()
+      if (!pat) {
         if (rows.length || merged.length || data.sources.azure) {
           apply([], [])
           delete data.sources.azure
@@ -79,7 +88,7 @@ export function azureSync(
         publish()
         return
       }
-      const result = await azure(token, orgList(settings().azureOrg), refs, branches)
+      const result = await azure(pat, orgList(settings().azureOrg), refs, branches)
       if (result.ok) {
         apply(result.value.prs, result.value.merged)
         data.sources.azure = { status: 'fresh', at: Date.now() }
@@ -114,8 +123,10 @@ export function azureSync(
       .call('secrets.protection')
       .then((r) => r.status)
       .catch(() => 'unknown' as const)
+    const { source } = await token()
     return {
-      configured: Boolean(await pat()),
+      configured: source !== 'none',
+      source,
       orgs: orgList(settings().azureOrg),
       protection,
       status: lastStatus,

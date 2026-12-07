@@ -3,6 +3,11 @@
 import { atom, Badge, Button, Heading, Input, plugin, read, Row, set, Stack, Text, type PanelContext } from 'orca'
 import type { AzureConfigState } from '../protocol'
 
+const sourceLabels: Record<AzureConfigState['source'], string> = {
+  panel: 'PAT: painel',
+  keychain: 'PAT: Keychain',
+  none: 'PAT: ausente',
+}
 const config = atom<AzureConfigState | null>(null)
 const draft = atom('')
 const message = atom<{ text: string; tone: 'neutral' | 'success' | 'danger' } | null>(null)
@@ -34,7 +39,15 @@ export function setup(ctx: PanelContext): void {
   void plugin
     .request('azure.config.get')
     .then((value) => set(config, value))
-    .catch(() => set(config, { configured: false, orgs: [], protection: 'unknown', status: 'Worker unavailable' }))
+    .catch(() =>
+      set(config, {
+        configured: false,
+        source: 'none',
+        orgs: [],
+        protection: 'unknown',
+        status: 'Worker unavailable',
+      }),
+    )
   void ctx
 }
 
@@ -51,7 +64,7 @@ export default function Panel() {
         <Row justify="between">
           <Heading level={3}>Azure DevOps</Heading>
           <Badge tone={state?.configured ? 'success' : 'neutral'}>
-            {state === null ? '…' : state.configured ? 'PAT configured' : 'No PAT'}
+            {state === null ? '…' : sourceLabels[state.source]}
           </Badge>
         </Row>
         <Text muted size="xs">
@@ -69,12 +82,17 @@ export default function Panel() {
           <Button variant="solid" onPress={savePat}>
             Save PAT
           </Button>
-          {state?.configured ? (
+          {state?.source === 'panel' ? (
             <Button variant="ghost" tone="danger" onPress={removePat}>
               Remove PAT
             </Button>
           ) : null}
         </Row>
+        {state?.source === 'keychain' ? (
+          <Text muted size="xs">
+            Using the macOS Keychain item azure-devops-pat. A PAT saved here takes precedence.
+          </Text>
+        ) : null}
         {state?.protection === 'unavailable' ? (
           <Text tone="warning" size="xs">
             This computer has no OS key store, so Orca cannot save secrets.
