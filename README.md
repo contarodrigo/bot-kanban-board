@@ -7,13 +7,14 @@ Fork of [Bot Kanban Board](https://github.com/guilatrova/bot-kanban-board) (MIT)
 ## What the fork adds
 
 - **Azure DevOps pull requests** next to GitHub ones. The board reads every `dev.azure.com/<org>/<project>/_git/<repo>/pullrequest/<id>` URL linked to or written in an Item, plus active PRs on the branch of each bot workspace whose remote is on Azure DevOps. Cards show a state badge (Draft, Waiting for build, Build failed, Waiting for review, Waiting for author, Rejected, Approved, Conflict), reviewer approvals and build status, and are tied to the Item or bot that owns them. Completed PRs show in **Merged** for the day. Merge, close and approval stay in Azure DevOps: the drawer offers **Open in Azure DevOps**.
+- **Move cards by asking the owner bot.** Orca only lets the owner bot change its Item, so Move to, Complete, Cancel and dragging an Item send that bot a handoff on the Item (`orca orchestration send --to bot:<bot> --type handoff --item <n>`, run from a terminal in the bot's home workspace) asking it to run `orca bot item set|done|cancel`. Cancel asks for a reason. The card shows **Movimento pedido ao <bot>** until the status really changes; after 10 minutes the request is dropped with a notice. Without an owner bot the board can reach (paused, unpaired or without a home workspace) the actions are disabled with a hint.
 - **Item details** also list the Item's links and its latest comments and events (`orca bot item show`).
 - **Fábrica panel** in Orca's right sidebar (layers icon) with **Abrir Kanban** and the Azure DevOps PAT field. The status bar item and the command palette entry still open the board.
 
 ### Configure Azure DevOps
 
 1. Create a PAT in Azure DevOps with **Code: Read** (it also reads policy evaluations through it).
-2. Open the **Fábrica** panel in the right sidebar, paste the PAT and choose **Save PAT**. It goes to the plugin's encrypted secrets (`secrets:own`, OS key store) and never to settings, storage, logs or files.
+2. Either open the **Fábrica** panel in the right sidebar, paste the PAT and choose **Save PAT** (it goes to the plugin's encrypted secrets, `secrets:own`), or keep it in the macOS login Keychain as a generic password with service `azure-devops-pat` (`security add-generic-password -s azure-devops-pat -a "$USER" -w`). The panel secret wins over the Keychain. The panel shows only the source (PAT: painel, PAT: Keychain or PAT: ausente); the value stays in the worker's memory and never reaches settings, storage, logs, the panel or files.
 3. In Orca Settings › Plugins › Fábrica Kanban, set **Azure DevOps organization** (default `arezzosa`; several separated by commas). The PAT is only sent to `dev.azure.com` for those organizations; PR links of other organizations are skipped.
 
 Azure DevOps PRs refresh with the GitHub interval and when Items link new PRs. The REST API uses `api-version=7.1` (`7.1-preview.1` for policy evaluations, the only version Azure DevOps publishes for it).
@@ -53,9 +54,7 @@ Orca’s plugin settings also control executable paths, refresh intervals and de
 
 ## Feature flags
 
-The code-only `itemStatusActions` flag in [src/core/flags.ts](src/core/flags.ts) defaults to `false`. It hides Move to (Needs you, In progress, Waiting), Complete, Cancel, the status selector, item drag, and the “Move to … requested” badge and dialog.
-
-Orca’s `PLUGIN_HOST_API` has no `bots.*` method, so `orca.host.call('bots.items.owner.status', …)` returns `unknown_method`. The `orca bot item set|done|cancel` commands require a caller in the bot’s own chat. When Orca supports plugin item writes, flip the flag to `true` and replace the paste dialog in `move()` with the host call. See [issue #33](https://github.com/guilatrova/bot-kanban-board/issues/33).
+The code-only `itemStatusActions` flag in [src/core/flags.ts](src/core/flags.ts) is `true` in this fork. It shows Move to (Needs you, In progress, Waiting), Complete, Cancel, the status selector, item drag and the “Movimento pedido ao <bot>” badge. Orca’s plugin API cannot write Items and `orca bot item set|done|cancel` only works from the bot’s own chat, so each move is a handoff to the owner bot (see above). Set the flag to `false` to hide these actions. Upstream context: [issue #33](https://github.com/guilatrova/bot-kanban-board/issues/33).
 
 ## Troubleshooting
 

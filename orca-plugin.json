@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "fabrica-kanban",
   "name": "Fábrica Kanban",
-  "version": "0.16.0-fabrica.1",
+  "version": "0.16.0-fabrica.2",
   "publisher": "contarodrigo",
   "license": "MIT",
   "description": "Fork of Bot Kanban Board for the Orca bot software factory: Items, GitHub and Azure DevOps pull requests on one board.",

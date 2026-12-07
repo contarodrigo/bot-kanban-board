@@ -1,6 +1,6 @@
 {
   "name": "fabrica-kanban",
-  "version": "0.16.0-fabrica.1",
+  "version": "0.16.0-fabrica.2",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
