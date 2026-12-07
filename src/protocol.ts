@@ -1,6 +1,12 @@
 export type Preferences = Record<string, import('orca').JsonValue>
 import type { Changes } from './core/snapshot-diff'
 import type { MergedPr, MergeMethod, RepositoryFacts } from './core/merge'
+export interface AzureConfigState {
+  configured: boolean
+  orgs: string[]
+  protection: 'os-keyring' | 'unavailable' | 'unknown'
+  status: string
+}
 export interface BotMessage {
   computer: string
   botName: string
@@ -22,11 +28,13 @@ export interface Progress {
   state: 'running' | 'done' | 'failed'
   failure?: Failure
 }
-import type { Computer, Failure, PullRequest, Source, SourceState } from './core/model'
+import type { Computer, Failure, ItemEvent, PullRequest, Source, SourceState } from './core/model'
 import type { Bell } from './core/bells'
 import type { SyncMetadata } from './core/pr-sync'
 export interface Snapshot extends SyncMetadata {
-  sources: { orca: SourceState; github: SourceState }
+  sources: { orca: SourceState; github: SourceState; azure?: SourceState }
+  /** Last Azure DevOps read failure; null when fine or not configured. */
+  azureError?: Failure | null
   bells?: Bell[]
   notificationsOff?: boolean
   demo?: boolean
@@ -94,6 +102,14 @@ declare module 'orca' {
       input: { key: string; updated: string; offset: number }
       output: Source<{ data: string; end: boolean }>
     }
+    'item.activity': {
+      input: { computer: string; uid: string }
+      output: Source<ItemEvent[]>
+    }
+    'azure.config.get': { input: undefined; output: AzureConfigState }
+    'azure.pat.set': { input: { pat: string }; output: AzureConfigState }
+    'azure.pat.delete': { input: undefined; output: AzureConfigState }
+    'board.open': { input: undefined; output: { ok: boolean; message: string } }
     'board.jump': { input: { computer: string; bot: string; number?: number; workspace?: string }; output: string }
   }
   interface PluginPanelEvents {

@@ -4,7 +4,7 @@ import { isChunkRecord, readChunks, writeChunks, type ChunkRecord } from './chun
 import type { StorageApi } from 'orca'
 import type { Snapshot } from '../protocol'
 
-type SourceName = keyof Snapshot['sources']
+type SourceName = 'orca' | 'github'
 type Manifest = ChunkRecord & { version: 1; at: number }
 
 function migratePr<T extends { repo: string; mentions?: IssueRef[] }>(pr: T & { body?: string }): T {
@@ -71,7 +71,11 @@ export function savedBoard(storage: StorageApi, data: Snapshot, log: (message: s
   }
   async function save(source: SourceName) {
     const key = 'snapshot-' + source
-    const { computers, prs, merged, repos, total, login, syncedAt, allOpenLoaded } = data
+    const { computers, repos, login, syncedAt, allOpenLoaded } = data
+    // Azure DevOps rows are re-read on each start; the saved snapshot holds GitHub only.
+    const prs = data.prs.filter((p) => p.provider !== 'azure'),
+      merged = data.merged.filter((p) => p.provider !== 'azure'),
+      total = data.total - (data.prs.length - prs.length)
     const bytes = Buffer.from(
       JSON.stringify(source === 'orca' ? { computers } : { prs, merged, repos, total, login, syncedAt, allOpenLoaded }),
     )

@@ -18,6 +18,8 @@ import { refreshItemData } from './refresh-items'
 import { assessMerge, mergedToday, type MergedPr } from '../core/merge'
 import { github, mergePr, closePr } from './sources/github'
 import { registerBoardCommands } from './board-file'
+import { azureSync } from './azure-sync'
+import { serveFabrica } from './item-activity'
 import { sendBotMessage } from './bot-message'
 import { avatars, serveAvatars } from './avatars'
 import { notifications } from './bells'
@@ -95,13 +97,18 @@ export default async function activate(host: OrcaWorkerApi) {
     }, 250)
   }
   const evaluateBells = await notifications(orca, data, publish, storage)
+  const azure = azureSync(orca, data, () => settings, publish, report)
   function refreshItems() {
     return dedupe('refresh-items', () =>
-      measuredRefresh(() => refreshItemData(orca, data, path, saved, avatar, evaluateBells, publish)).catch((error) => {
-        report(error)
-        data.sources.orca = { ...data.sources.orca, status: 'failed' }
-        publish()
-      }),
+      measuredRefresh(() => refreshItemData(orca, data, path, saved, avatar, evaluateBells, publish))
+        .then(() => {
+          if (!demo && data.sources.orca.status === 'fresh') azure.itemsChanged()
+        })
+        .catch((error) => {
+          report(error)
+          data.sources.orca = { ...data.sources.orca, status: 'failed' }
+          publish()
+        }),
     )
   }
   const visible = new Set<string>()
@@ -117,6 +124,7 @@ export default async function activate(host: OrcaWorkerApi) {
   }
   const reportRefreshFailure = (error: unknown) => refreshFailure(error, report)
   function refreshPrs(): Promise<void | Failure> {
+    if (!demo) void azure.refresh()
     if (limitedUntil > Date.now()) return planPoll().catch(reportRefreshFailure)
 
     const previousPrs = data.sources.github
@@ -130,6 +138,7 @@ export default async function activate(host: OrcaWorkerApi) {
           data.repos = result.value.repos
           data.merged = mergedToday([...landed.values(), ...search.value.filter((pr) => !landed.has(prKey(pr)))])
           data.total = result.value.total - (result.value.prs.length - data.prs.length)
+          azure.merge()
           data.login = result.value.login
           data.syncedAt = result.value.syncedAt
           data.allOpenLoaded = result.value.allOpenLoaded
@@ -139,7 +148,11 @@ export default async function activate(host: OrcaWorkerApi) {
           publish()
           await saved.save('github')
           await pruneFiles().catch(report)
-          await evaluateBells({ open: data.prs, merged: data.merged, complete: result.value.allOpenLoaded })
+          await evaluateBells({
+            open: data.prs.filter((p) => p.provider !== 'azure'),
+            merged: data.merged.filter((p) => p.provider !== 'azure'),
+            complete: result.value.allOpenLoaded,
+          })
         }
         if (!search.ok) {
           data.error = search
@@ -226,6 +239,7 @@ export default async function activate(host: OrcaWorkerApi) {
     async (input) =>
       demo || sendBotMessage(await path('orcaPath'), data.computers, input, (message) => orca.log(message)),
   )
+  serveFabrica(orca, demo, data, path)
   orca.panels.handle('board.jump', async (input) =>
     demo ? 'Demo chat selected.' : jump(orca, data.computers, await path('orcaPath'), input),
   )
@@ -249,7 +263,7 @@ export default async function activate(host: OrcaWorkerApi) {
     logged('close', async (input) => {
       const key = prKey(input)
       const pr = data.prs.find((p) => prKey(p) === key)
-      if (demo || !pr || busy(key) || data.error)
+      if (demo || !pr || pr.provider === 'azure' || busy(key) || data.error)
         return {
           ok: false as const,
           command: 'Close PR',
@@ -278,6 +292,7 @@ export default async function activate(host: OrcaWorkerApi) {
         repo = data.repos[input.repo]
       if (
         !pr ||
+        pr.provider === 'azure' ||
         !input.sha ||
         input.updated !== pr.updated ||
         input.sha !== pr.sha ||
