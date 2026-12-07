@@ -11,6 +11,7 @@ import {
   type PullRequest,
   type IssueRef,
   type FileChange,
+  type ItemEvent,
 } from './model'
 import { isToday } from './merge'
 export function obj(value: unknown): Record<string, unknown> {
@@ -181,6 +182,10 @@ export function items(
           ),
           wait: opt(nested(i.wait).text),
           workers: dispatches,
+          ...(typeof i.uid === 'string' ? { uid: i.uid } : {}),
+          links: links
+            .filter((l) => l.kind !== 'dispatch' && typeof (l.ref ?? l.url) === 'string')
+            .map((l) => ({ kind: String(l.kind ?? 'url'), ref: String(l.ref ?? l.url) })),
           text: [
             i.title,
             i.description,
@@ -243,4 +248,34 @@ export function fileChange(value: unknown): FileChange {
     deletions: num(f, 'deletions'),
     patch: opt(f.patch),
   }
+}
+
+const eventText: Record<string, (data: Record<string, unknown>) => string> = {
+  commented: (d) => opt(d.text) ?? '',
+  status: (d) => 'Status: ' + (opt(d.from) ?? '?') + ' → ' + (opt(d.to) ?? '?'),
+  linked: (d) => 'Linked ' + (Array.isArray(d.links) ? d.links.filter((l) => typeof l === 'string').join(', ') : ''),
+  made: (d) => 'Created' + (opt(d.title) ? ': ' + opt(d.title) : ''),
+  edited: (d) => 'Edited ' + Object.keys(nested(d.fields)).join(', '),
+  asked: (d) => 'Asked: ' + (opt(d.text) ?? opt(nested(d.question).text) ?? ''),
+  answered: (d) => 'Answered: ' + (opt(d.text) ?? opt(d.answer) ?? ''),
+  done: (d) => 'Done' + (opt(d.note) ? ': ' + opt(d.note) : ''),
+  canceled: (d) => 'Canceled' + (opt(d.reason) ? ': ' + opt(d.reason) : ''),
+}
+/** The newest events of `orca bot item show --json`, newest first. */
+export function itemEvents(data: unknown, limit = 8): ItemEvent[] {
+  return rows(obj(data).events ?? [])
+    .map(obj)
+    .map((e) => {
+      const kind = typeof e.kind === 'string' ? e.kind : 'event'
+      const describe = eventText[kind]
+      const data = nested(e.data)
+      return {
+        id: typeof e.id === 'string' ? e.id : '',
+        kind,
+        at: typeof e.at === 'number' ? e.at : 0,
+        text: (describe ? describe(data) : kind).slice(0, 2000),
+      }
+    })
+    .sort((a, b) => b.at - a.at)
+    .slice(0, limit)
 }

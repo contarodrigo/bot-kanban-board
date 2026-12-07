@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { githubRepo } from '../../core/map-prs'
+import { azureRepo } from '../../core/azure'
+const repoOf = (url: string) => githubRepo(url) ?? azureRepo(url)
 import type { Workspace } from '../../core/model'
 
 const execute = promisify(execFile)
@@ -10,10 +12,10 @@ async function readRemote(path: string) {
   const git = async (...args: string[]) =>
     (await execute('git', ['-C', path, 'remote', ...args], { timeout: 5000 })).stdout.trim()
   try {
-    return githubRepo(await git('get-url', 'origin'))
+    return repoOf(await git('get-url', 'origin'))
   } catch {
     const first = (await git()).split('\n')[0]
-    return first ? githubRepo(await git('get-url', '--', first)) : null
+    return first ? repoOf(await git('get-url', '--', first)) : null
   }
 }
 

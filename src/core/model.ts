@@ -64,6 +64,20 @@ export interface Item {
   wait: string | null
   workers: Worker[]
   text: string
+  /** Item id for `orca bot item show`. */
+  uid?: string
+  /** URL and PR links the bot attached to the Item. */
+  links?: ItemLink[]
+}
+export interface ItemLink {
+  kind: string
+  ref: string
+}
+export interface ItemEvent {
+  id: string
+  kind: string
+  at: number
+  text: string
 }
 export interface Computer {
   unpaired?: boolean
@@ -76,7 +90,29 @@ export interface IssueRef {
   repo: string
   number: number
 }
+export type AzureStage =
+  | 'draft'
+  | 'conflict'
+  | 'rejected'
+  | 'build_failed'
+  | 'build'
+  | 'waiting_author'
+  | 'review'
+  | 'approved'
+  | 'completed'
+  | 'abandoned'
+export interface AzureDetails {
+  stage: AzureStage
+  status: string
+  projectId: string | null
+  author: string | null
+  reviewers: { name: string; vote: number; required: boolean; container: boolean }[]
+  policies: { name: string; status: string; blocking: boolean; build: boolean }[]
+}
 export interface PullRequest {
+  /** Missing means GitHub. */
+  provider?: 'github' | 'azure'
+  azure?: AzureDetails
   repo: string
   number: number
   title: string

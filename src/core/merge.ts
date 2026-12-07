@@ -97,7 +97,7 @@ export function assessMerge(pr: PullRequest, repo: RepositoryFacts) {
   return { canMerge: !blockers.length, blockers, warnings, methods, defaultMethod: methods[0] }
 }
 
-export interface MergedPr extends IssueRef, Partial<Pick<PullRequest, 'head' | 'closes' | 'mentions'>> {
+export interface MergedPr extends IssueRef, Partial<Pick<PullRequest, 'head' | 'closes' | 'mentions' | 'provider'>> {
   title: string
   url: string
   mergedAt: string

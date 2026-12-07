@@ -1,4 +1,10 @@
 import type { Item, Workspace, PullRequest, MappedPr, IssueRef } from './model'
+import { azurePrKey, azurePrRefs } from './azure'
+/** Azure DevOps PR keys an Item names in its text or links, lowercased. */
+export function itemAzurePrs(item: Pick<Item, 'text' | 'links'>) {
+  const text = [item.text, ...(item.links ?? []).map((l) => l.ref)].join(' ')
+  return new Set(azurePrRefs(text).map((ref) => azurePrKey(ref).toLowerCase()))
+}
 export function githubRepo(url: string): string | null {
   const match =
     /^(?:git@github\.com:|ssh:\/\/git@github\.com\/|https:\/\/(?:[^/@\s?#]+@)?github\.com\/)([\w-]+\/[\w.-]+?)(?:\.git)?\/?$/i.exec(
@@ -27,12 +33,15 @@ function mentions(text: string, ref: IssueRef, path: string) {
   return false
 }
 export function owners(
-  pr: IssueRef & Partial<Pick<PullRequest, 'head' | 'closes' | 'mentions'>>,
+  pr: IssueRef & Partial<Pick<PullRequest, 'head' | 'closes' | 'mentions' | 'provider'>>,
   items: Item[],
   workspaces: Workspace[],
 ) {
   const branches = workspaces.filter((w) => w.branch === pr.head && repoMatch(w.remote ?? w.repo, pr.repo))
-  const direct = items.filter((i) => mentions(i.text, pr, 'pull'))
+  const azureKey = (pr.repo + '#' + pr.number).toLowerCase()
+  const direct = items.filter((i) =>
+    pr.provider === 'azure' ? itemAzurePrs(i).has(azureKey) : mentions(i.text, pr, 'pull'),
+  )
   const issues = [...(pr.closes ?? []), ...(pr.mentions ?? [])]
   const matches = direct.length ? direct : items.filter((i) => issues.some((r) => mentions(i.text, r, 'issues')))
   return {
