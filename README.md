@@ -32,6 +32,7 @@ O painel **Fábrica** (barra lateral direita) mostra **PAT: Keychain** ou **PAT:
 
 - **Azure DevOps pull requests** next to GitHub ones. The board reads every `dev.azure.com/<org>/<project>/_git/<repo>/pullrequest/<id>` URL linked to or written in an Item, plus active PRs on the branch of each bot workspace whose remote is on Azure DevOps. Cards show a state badge (Draft, Waiting for build, Build failed, Waiting for review, Waiting for author, Rejected, Approved, Conflict), reviewer approvals and build status, and are tied to the Item or bot that owns them. Completed PRs show in **Merged** for the day. Merge, close and approval stay in Azure DevOps: the drawer offers **Open in Azure DevOps**.
 - **Move cards by asking the owner bot.** Orca only lets the owner bot change its Item, so Move to, Complete, Cancel and dragging an Item send that bot a handoff on the Item (`orca orchestration send --to bot:<bot> --type handoff --item <n>`, run from a terminal in the bot's home workspace) asking it to run `orca bot item set|done|cancel`. Cancel asks for a reason. The card shows **Movimento pedido ao <bot>** until the status really changes; after 10 minutes the request is dropped with a notice. Without an owner bot the board can reach (paused, unpaired or without a home workspace) the actions are disabled with a hint.
+- **Triagem column** with Work Item links, readiness badge and the release action (see Read the columns).
 - **Item details** also list the Item's links and its latest comments and events (`orca bot item show`).
 - **Fábrica panel** in Orca's right sidebar (layers icon) with **Abrir Kanban** and the Azure DevOps PAT status (PAT: Keychain or PAT: ausente, never the value). The status bar item and the command palette entry still open the board.
 
@@ -45,7 +46,7 @@ Choose **Abrir Fábrica Kanban** from the command palette, click **Needs you** i
 
 ## Read the columns
 
-- **Waiting** holds waiting and planned Items. **Needs you** shows questions, oldest first. **In progress** shows active work.
+- **Triagem** (first column) holds Planned Items, e.g. the SC-ECOMM candidates the Discovery bot lists, one Item per card. Each card shows the Azure DevOps Work Item link with its ID (from the Item's `url:` links or description), a **Pronto: x/y** badge when the description has that line (green when x = y) and **Liberar para a fábrica**, which asks the owner bot by handoff to move the Item to In progress. **Waiting** holds waiting Items. **Needs you** shows questions, oldest first. **In progress** shows active work.
 - **Closed** contains Items completed or canceled today. Click a lane heading to expand or fold it.
 - **Pull requests** groups ready, draft and unassigned PRs. Open a card for its files, diff and merge details. Stacks show the base PR before its dependents.
 - **Merged** shows today’s merges in local time, newest first. Use the PR link to open GitHub.

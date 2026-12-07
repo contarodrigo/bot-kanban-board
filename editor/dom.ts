@@ -48,6 +48,7 @@ export const labels = {
   needs_you: 'Needs you',
   in_progress: 'In progress',
   waiting: 'Waiting',
+  triage: 'Triagem',
   prs: 'Pull requests',
   merged: 'Merged',
 }

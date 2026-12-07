@@ -17,6 +17,7 @@
   --needs_you: var(--needs);
   --in_progress: var(--run);
   --waiting: var(--wait);
+  --triage: var(--needs);
   --prs: var(--pr);
   --planned: var(--faint);
   color-scheme: dark;
@@ -2749,4 +2750,19 @@ article .check:focus-visible {
   font-size: 18px;
   line-height: 1;
   padding: 0 2px;
+}
+.triage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+.triage .wi-link {
+  color: var(--needs_you);
+  font-weight: 500;
+  text-decoration: underline;
+}
+.triage .release {
+  margin-left: auto;
 }

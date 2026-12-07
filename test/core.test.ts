@@ -3,6 +3,7 @@ import sample from './fixtures/board.json'
 import { botOwners, bots, unpairedComputers, items, pullRequest } from '../src/core/normalize'
 import { githubRepo, mapPrs, owners } from '../src/core/map-prs'
 import { allView, buildBoard, toggleSelection as toggleBot } from '../src/core/board'
+import { readiness, workItemLinks } from '../src/core/triage'
 import { botKey, type Bot, type Computer, type Workspace } from '../src/core/model'
 const bot: Bot = { ...sample.bot, computer: 'local', home: null }
 const item = items({ items: [sample.item] }, bot, [])[0]!
@@ -116,8 +117,8 @@ it('orders columns, counts bots across computers and applies filters', () => {
     },
   }))
   const board = buildBoard(computers, [pr], { ...allView, bots: [botKey('remote', bot.name)] })
-  expect(board.columns.map((c) => c.status)).toEqual(['waiting', 'needs_you', 'in_progress', 'closed'])
-  expect(board.columns[1]?.items.map((i) => i.number)).toEqual([9, 7])
+  expect(board.columns.map((c) => c.status)).toEqual(['triage', 'waiting', 'needs_you', 'in_progress', 'closed'])
+  expect(board.columns[2]?.items.map((i) => i.number)).toEqual([9, 7])
   expect(board.bots.map((b) => b.count)).toEqual([2, 2])
   expect(board.ready).toHaveLength(1)
 })
@@ -128,7 +129,7 @@ it('solos, toggles, and restores all bots when the last is disabled', () => {
   expect([...toggleBot(new Set(['one']), all, 'two', true)]).toEqual(['two'])
   expect([...toggleBot(new Set(['two']), all, 'two', false)]).toEqual([])
 })
-it('puts Planned in Waiting and Waiting in newest-change order', () => {
+it('puts Planned in Triagem and Waiting in newest-change order', () => {
   const board = buildBoard(
     [
       {
@@ -151,8 +152,9 @@ it('puts Planned in Waiting and Waiting in newest-change order', () => {
     [],
     { ...allView, bots: [] },
   )
-  expect(board.columns.map((c) => c.status)).toEqual(['waiting', 'needs_you', 'in_progress', 'closed'])
-  expect(board.columns[0]?.items.map((i) => i.number)).toEqual([12, 7, 7])
+  expect(board.columns.map((c) => c.status)).toEqual(['triage', 'waiting', 'needs_you', 'in_progress', 'closed'])
+  expect(board.columns[0]?.items.map((i) => i.status)).toEqual(['planned'])
+  expect(board.columns[1]?.items.map((i) => i.number)).toEqual([12, 7])
 })
 it('reads decision replies and excludes structured PR link metadata from mapping', () => {
   const [i] = items(
@@ -171,4 +173,24 @@ it('reads decision replies and excludes structured PR link metadata from mapping
   )
   expect(i?.options).toEqual(['North'])
   expect(i?.text).not.toContain('sample#1')
+})
+
+describe('triage helpers', () => {
+  const wi = 'https://dev.azure.com/arezzosa/FUTURO_E-COMMERCE/_workitems/edit/123456'
+  it('finds Work Item links in links and description without duplicates', () => {
+    const links = workItemLinks({
+      links: [{ kind: 'url', ref: wi }],
+      description: 'Card ' + wi + ' e ' + wi.replace('123456', '9') + '\nPronto: 2/3',
+    })
+    expect(links).toEqual([
+      { id: 123456, url: wi },
+      { id: 9, url: wi.replace('123456', '9') },
+    ])
+  })
+  it('reads the Pronto line', () => {
+    expect(readiness('x\nPronto: 2/3\ny')).toEqual({ done: 2, total: 3, ready: false })
+    expect(readiness('Pronto: 3/3')?.ready).toBe(true)
+    expect(readiness('sem linha')).toBeNull()
+    expect(readiness(null)).toBeNull()
+  })
 })

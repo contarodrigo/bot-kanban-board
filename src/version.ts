@@ -1,1 +1,1 @@
-export const version = '0.16.0-fabrica.3'
+export const version = '0.16.0-fabrica.4'

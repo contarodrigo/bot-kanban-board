@@ -147,15 +147,7 @@ export function itemActions(store: Awaited<ReturnType<typeof readActions>>, redr
           ['in_progress', 'P'],
           ['waiting', 'W'],
         ] as const
-      ).map(([target, key]) =>
-        entry(
-          names[target],
-          key,
-          () => move(item, target),
-          item.status === target || (item.status === 'planned' && target === 'waiting'),
-          target,
-        ),
-      )
+      ).map(([target, key]) => entry(names[target], key, () => move(item, target), item.status === target, target))
       parent.node.append(el('hr'))
       rows.push(entry('Complete', 'D', () => move(item, 'done'), false, 'ok'))
       rows.push(entry('Cancel…', '⌫', () => move(item, 'canceled'), false, 'bad'))

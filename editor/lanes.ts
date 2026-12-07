@@ -6,6 +6,7 @@ import { itemLanes, botKey } from '../src/core/model'
 export const laneKeys = [...itemLanes, 'prs', 'merged'] as const
 export type Lane = (typeof laneKeys)[number]
 const drawings = {
+  triage: ['Nenhum card na triagem', 'M10 14h36L32 30v12l-8 4V30z'],
   needs_you: ['Nothing needs you', 'M8 34h40M14 34l4-14h20l4 14M22 26h12'],
   in_progress: ['No one is working', 'M28 12v8M28 36v8M12 28h8M36 28h8M17 17l5 5M34 34l5 5M17 39l5-5M34 22l5-5'],
   waiting: [

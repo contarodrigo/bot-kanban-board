@@ -1,4 +1,4 @@
-import { appendCardLinks, azureStats } from './card-links'
+import { appendCardLinks, azureStats, itemMarks } from './card-links'
 import { itemStatusActions } from '../src/core/flags'
 import { panelRequest } from './panel-request'
 import { setStorage } from './storage'
@@ -14,7 +14,7 @@ import { cardMotion } from './card-motion'
 import { buildBoard } from '../src/core/board'
 import { itemKey, prKey, isClosed, type Item, type MappedPr } from '../src/core/model'
 import type { Snapshot } from '../src/protocol'
-import { patch, el, button, badge, notice, labels, conflictPill, prPill } from './dom'
+import { patch, el, button, badge, notice, conflictPill, prPill } from './dom'
 import { drawers } from './drawer'
 import { mergeDialog } from './merge-dialog'
 import { laneKeys, makeLane, divider, icon, type Lane } from './lanes'
@@ -261,7 +261,7 @@ export function view(
             )
         }
         if (isItem) {
-          if (closed || row.status === 'planned') node.append(el('mark', labels[row.status]))
+          node.append(...itemMarks(row, actions))
           const more = button(
             '',
             (e) => {
