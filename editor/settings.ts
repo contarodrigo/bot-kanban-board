@@ -2,7 +2,15 @@ import type { Preferences } from '../src/protocol'
 import { preferenceKeys } from '../src/core/startup-preferences'
 import { getStorage, setStorage } from './storage'
 import { version } from '../src/version'
-import { mergedLimit, mergeMethods, shortMethodLabels, type MergePreferences } from '../src/core/merge'
+import {
+  boardZoom,
+  mergedLimit,
+  mergeMethods,
+  shortMethodLabels,
+  stepZoom,
+  zoomLimits,
+  type MergePreferences,
+} from '../src/core/merge'
 import { botKey, type Computer } from '../src/core/model'
 import { badge, button, el, external, notice } from './dom'
 import { icon } from './lanes'
@@ -18,6 +26,7 @@ export async function readMergeSettings(demo: boolean, initial?: Preferences) {
     tellBot: false,
     botName: '',
     computer: 'local',
+    zoom: zoomLimits.initial,
   }
   if (state && typeof state === 'object' && !Array.isArray(state)) {
     prefs.mergedLimit = mergedLimit(state.mergedLimit)
@@ -27,6 +36,7 @@ export async function readMergeSettings(demo: boolean, initial?: Preferences) {
     prefs.computer = typeof state.computer === 'string' ? state.computer : 'local'
     prefs.mergeMethod = mergeMethods.find((m) => m === state.mergeMethod) ?? prefs.mergeMethod
     prefs.askBeforeMerging = state.askBeforeMerging !== false
+    prefs.zoom = boardZoom(state.zoom)
   }
   return {
     prefs,
@@ -91,6 +101,7 @@ export function settings(saved: MergePreferences, update: () => void, computers:
         update()
       }
       group('Display').append(
+        row('Zoom', 'Scales the whole board.', zoomControl(saved, update)),
         row(limitLabel, '', limit),
         toggle('compact', 'Compact cards', 'One line per card: bot, title, age.'),
       )
@@ -216,4 +227,35 @@ export function settings(saved: MergePreferences, update: () => void, computers:
     ),
   )
   return gear
+}
+
+/** Applies the board zoom to the header, message line and lanes; dialogs and popovers stay 100%. */
+export function applyZoom(zoom: number) {
+  document.documentElement.style.setProperty('--board-zoom', String(boardZoom(zoom) / 100))
+}
+function zoomControl(saved: MergePreferences, update: () => void) {
+  const wrap = el('div', '', 'zoomc'),
+    value = el('output', '', 'zoomv')
+  value.setAttribute('aria-live', 'polite')
+  const set = (zoom: number) => {
+    saved.zoom = boardZoom(zoom)
+    paint()
+    update()
+  }
+  const out = button('−', () => set(stepZoom(saved.zoom, -1))),
+    into = button('+', () => set(stepZoom(saved.zoom, 1))),
+    reset = button('Reset', () => set(zoomLimits.initial))
+  out.setAttribute('aria-label', 'Zoom out')
+  into.setAttribute('aria-label', 'Zoom in')
+  reset.setAttribute('aria-label', 'Reset zoom')
+  function paint() {
+    value.textContent = saved.zoom + '%'
+    out.disabled = saved.zoom <= zoomLimits.min
+    into.disabled = saved.zoom >= zoomLimits.max
+    reset.disabled = saved.zoom === zoomLimits.initial
+    applyZoom(saved.zoom)
+  }
+  paint()
+  wrap.append(out, value, into, reset)
+  return wrap
 }

@@ -12,7 +12,16 @@ export type MergePreferences = {
   compact: boolean
   tellBot: boolean
   askBeforeMerging: boolean
+  /** Board zoom in percent, 70–150 in steps of 10. */
+  zoom: number
 }
+export const zoomLimits = { min: 70, max: 150, step: 10, initial: 100 } as const
+export function boardZoom(value?: unknown) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return zoomLimits.initial
+  const stepped = Math.round(value / zoomLimits.step) * zoomLimits.step
+  return Math.min(zoomLimits.max, Math.max(zoomLimits.min, stepped))
+}
+export const stepZoom = (zoom: number, direction: 1 | -1) => boardZoom(zoom + direction * zoomLimits.step)
 export const checksFailed = (checks: string | null) => checks === 'FAILURE' || checks === 'ERROR'
 export function checksLabel(checks: string | null) {
   if (!checks) return ''

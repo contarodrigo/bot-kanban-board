@@ -64,7 +64,7 @@ Use an open card’s bell to receive one notification when an Item changes statu
 
 Open the gear to change the board’s saved preferences.
 
-- **Display** turns compact cards on or off. Compact Items and PRs show a photo, one-line title, age and a tag for drafts. Hover for the full title and bot.
+- **Display** sets the board **Zoom** (− and +, 70% to 150% in 10% steps, **Reset** back to 100%; it scales columns, cards and text and is kept with the board preferences) and turns compact cards on or off. Compact Items and PRs show a photo, one-line title, age and a tag for drafts. Hover for the full title and bot.
 - **Merging** preselects Squash, Merge or Rebase. Turn off **Ask before merging** for one-step merges of clean PRs. Warnings and conflicts still open the dialog.
 - **After a merge** sends one Orca message to the selected bot after a merge or a batch. Turn on **Tell a bot** to choose a recipient.
 

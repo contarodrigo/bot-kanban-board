@@ -246,6 +246,24 @@ summary:hover {
   outline: 2px solid var(--wait);
   outline-offset: 2px;
 }
+body > header,
+body > main,
+body > .message {
+  zoom: var(--board-zoom, 1);
+}
+.zoomc {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.zoomc button {
+  min-width: 26px;
+}
+.zoomv {
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 main {
   min-height: 0;
   flex: 1;

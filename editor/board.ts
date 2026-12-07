@@ -2,7 +2,7 @@ import { onStorageWrite, trafficReport } from './storage'
 import { panelRequest } from './panel-request'
 import { backoffDelay, retryLabel } from '../src/core/backoff'
 import { skeleton } from './loading'
-import { readMergeSettings } from './settings'
+import { applyZoom, readMergeSettings } from './settings'
 import { readViews } from './views'
 import { readActions } from './item-actions'
 import { view } from './render'
@@ -100,6 +100,7 @@ async function start() {
         readMergeSettings(Boolean(data.demo), stored!.preferences),
       ])
       persist(compactKey, settings.prefs.compact)
+      applyZoom(settings.prefs.zoom)
       const collapsed = stored!.preferences.collapsed
       const folded = new Set<string>(
         Array.isArray(collapsed) ? collapsed.filter((k): k is string => typeof k === 'string') : ['waiting', 'closed'],
